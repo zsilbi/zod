@@ -1,6 +1,6 @@
 import type * as errors from "./errors.js";
 import type * as schemas from "./schemas.js";
-import type { Class } from "./util.js";
+import type { Class, IsAny } from "./util.js";
 //////////////////////////////   CONSTRUCTORS   ///////////////////////////////////////
 
 type ZodTrait = { _zod: { def: any; [k: string]: any } };
@@ -109,13 +109,32 @@ export class $ZodEncodeError extends Error {
 }
 
 ////////////////////////////  TYPE HELPERS  ///////////////////////////////////
+type _LeafInput<T> = T extends { _zod: { input: any } } ? T["_zod"]["input"] : unknown;
+type _LeafOutput<T> = T extends { _zod: { output: any } } ? T["_zod"]["output"] : unknown;
 
 // export type input<T extends schemas.$ZodType> = T["_zod"]["input"];
 // export type output<T extends schemas.$ZodType> = T["_zod"]["output"];
 // export type input<T extends schemas.$ZodType> = T["_zod"]["input"];
 // export type output<T extends schemas.$ZodType> = T["_zod"]["output"];
-export type input<T> = T extends { _zod: { input: any } } ? T["_zod"]["input"] : unknown;
-export type output<T> = T extends { _zod: { output: any } } ? T["_zod"]["output"] : unknown;
+
+export type input<T> = T extends {
+  _zod: { input: any; def: { type: "object"; shape: infer Shape extends Record<string, any> } };
+}
+  ? string extends keyof Shape
+    ? IsAny<Shape[keyof Shape]> extends true
+      ? Record<string, unknown>
+      : Record<string, _LeafInput<Shape[keyof Shape]>>
+    : T["_zod"]["input"]
+  : _LeafInput<T>;
+export type output<T> = T extends {
+  _zod: { output: any; def: { type: "object"; shape: infer Shape extends Record<string, any> } };
+}
+  ? string extends keyof Shape
+    ? IsAny<Shape[keyof Shape]> extends true
+      ? Record<string, unknown>
+      : Record<string, _LeafOutput<Shape[keyof Shape]>>
+    : T["_zod"]["output"]
+  : _LeafOutput<T>;
 
 export type { output as infer };
 
