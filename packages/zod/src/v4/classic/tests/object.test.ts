@@ -245,6 +245,24 @@ test("inferred unioned object type with optional properties", async () => {
   expectTypeOf<Unioned>().toEqualTypeOf<{ a: string; b?: string } | { a?: string; b: string }>();
 });
 
+test("recursive object shape should not cause TS2589", () => {
+  type CustomZodType = z.ZodType<
+    string | number | undefined | null | boolean,
+    string | number | undefined | unknown | null | Date
+  >;
+
+  type CustomShape = Readonly<{
+    [key: string]:
+      | CustomZodType
+      | z.ZodObject<CustomShape>
+      | z.ZodOptional<z.ZodObject<CustomShape>>;
+  }>;
+
+  // Just verifying these types can be defined without TS2589
+  type _Test = z.ZodObject<CustomShape>;
+  expectTypeOf<z.infer<_Test>>().toEqualTypeOf<Record<string, unknown>>();
+});
+
 test("inferred enum type", async () => {
   const Enum = z.object({ a: z.string(), b: z.string().optional() }).keyof();
 
